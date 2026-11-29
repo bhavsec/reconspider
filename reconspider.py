@@ -1,10 +1,10 @@
 import sys
 
 def banner():
-       return ("""
+       return (r"""
 __________                               _________       __     ___
 \______   \ ____   ____  ____   ____    /   _____/_____ |__| __| _/___________
- |       _// __ \_/ ___\/  _ \ /    \   \_____  \\\____ \|  |/ __ |/ __ \_  __ \\
+ |       _// __ \_/ ___\/  _ \ /    \   \_____  \\____ \|  |/ __ |/ __ \_  __ \
  |    |   \  ___/\  \__(  <_> )   |  \  /        \  |_> >  / /_/ \  ___/|  | \/
  |____|_  /\___  >\___  >____/|___|  / /_______  /   __/|__\____ |\___  >__|
         \/     \/     \/           \/          \/|__|           \/    \/
@@ -36,12 +36,14 @@ if __name__ == '__main__':
            try:
                   print(banner())
                   from core import repl_prompt
-           except ModuleNotFoundError:
-                  print('\nSeems like you haven\'t installed Requirements or You are not using python3 version, Please install using: python3 setup.py install')
-                  quit()
+                  repl_prompt.run()
+           except ModuleNotFoundError as e:
+                  print(f'\nMissing requirement ({e}). Please install using: py setup.py install')
+                  sys.exit(1)
     else:
            try:
                   from core import repl_prompt
+                  repl_prompt.run()
            except ImportError:
-                  print('\nSeems like you haven\'t installed Requirements or You are not using python3 version,, Please install using: python3 setup.py install')
-                  quit()
+                  print('\nSeems like you haven\'t installed Requirements or You are not using python3 version, Please install using: py setup.py install')
+                  sys.exit(1)

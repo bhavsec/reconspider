@@ -7,9 +7,9 @@ def honeypot(inp):
     honey = 'https://api.shodan.io/labs/honeyscore/%s?key=%s' % (inp, shodan_api)
     try:
         result = get(honey).text
-    except:
-        result = None
-        sys.stdout.write('\n%s No information available' % bad + '\n')
+    except Exception:
+        sys.stdout.write('\n[-] No information available\n')
+        return
     if "error" in result or "404" in result:
         print("IP Not found")
         return

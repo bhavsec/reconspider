@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from __future__ import unicode_literals
 
+import sys
 from plugins.censys import censys_ip
 from plugins.dnsdump import dnsmap
 from plugins.honeypot import honeypot
@@ -20,11 +21,22 @@ from prompt_toolkit import prompt
 from reconspider import menu
 
 
+def safe_prompt(message):
+    if sys.stdin is not None and sys.stdin.isatty():
+        try:
+            return prompt(message)
+        except (KeyboardInterrupt, EOFError):
+            raise
+        except Exception:
+            pass
+    return input(message)
+
+
 def repl():  # Read–eval–print loop
-    while 1:
+    while True:
         print(menu())
-        user_input = prompt("\nReconspider >> ")
-        if len(user_input)==0:
+        user_input = safe_prompt("\nReconspider >> ").strip()
+        if len(user_input) == 0:
             print("\n")
             continue
         try:
@@ -34,122 +46,96 @@ def repl():  # Read–eval–print loop
             continue
 
         if choice == 1:
-            while 1:
-                ip = prompt("IP >> ")
-                break
-            shodan_host(ip)
-            censys_ip(ip)
-            continue
+            ip = safe_prompt("IP >> ").strip()
+            if ip:
+                shodan_host(ip)
+                censys_ip(ip)
 
         elif choice == 2:
-            while 1:
-                host = input("HOST (URL / IP) >> ")
-                port = input("PORT >> ")
+            while True:
+                host = safe_prompt("HOST (URL / IP) >> ").strip()
+                port = safe_prompt("PORT >> ").strip()
                 try:
                     if port == "":
-                        port=80
-                    elif int(port) not in [80,443]:
+                        port = 80
+                    elif int(port) not in [80, 443]:
                         print("Invalid port - Available(80,443)")
                         continue
                 except ValueError:
-                    port=80
+                    port = 80
                 break
-            domain(host,int(port))
-            continue
+            if host:
+                domain(host, int(port))
 
         elif choice == 3:
-            while 1:
-                ph = prompt("PHONE NUMBER (with CountryCode example) >> ")
-                break
-            Phonenumber(ph)
-            continue
+            ph = safe_prompt("PHONE NUMBER (with CountryCode example) >> ").strip()
+            if ph:
+                Phonenumber(ph)
 
         elif choice == 4:
-            while 1:
-                dnsmap_inp = prompt("DNS MAP (URL) >> ")
-                break
-            dnsmap(dnsmap_inp)
-            continue
+            dnsmap_inp = safe_prompt("DNS MAP (URL) >> ").strip()
+            if dnsmap_inp:
+                dnsmap(dnsmap_inp)
 
         elif choice == 5:
-            while 1:
-                img_path = prompt("Metadata (PATH) >> ")
-                break
-            gps_analyzer(img_path)
-            continue
+            img_path = safe_prompt("Metadata (PATH) >> ").strip().strip('"')
+            if img_path:
+                gps_analyzer(img_path)
 
         elif choice == 6:
-            while 1:
-                img = prompt("REVERSE IMAGE SEARCH (PATH) >> ")
-                break
-            reverseimagesearch(img)
-            continue
+            img = safe_prompt("REVERSE IMAGE SEARCH (PATH) >> ").strip().strip('"')
+            if img:
+                reverseimagesearch(img)
 
         elif choice == 7:
-            while 1:
-                hp_inp = prompt("HONEYPOT (IP) >> ")
-                break
-            honeypot(hp_inp)
-            continue
+            hp_inp = safe_prompt("HONEYPOT (IP) >> ").strip()
+            if hp_inp:
+                honeypot(hp_inp)
 
         elif choice == 8:
-            while 1:
-                mac = prompt("MAC ADDRESS LOOKUP (Eg:08:00:69:02:01:FC) >> ")
-                break
-            MacAddressLookup(mac)
-            continue
+            mac = safe_prompt("MAC ADDRESS LOOKUP (Eg:08:00:69:02:01:FC) >> ").strip()
+            if mac:
+                MacAddressLookup(mac)
 
         elif choice == 9:
-            while 1:
-                IPHeatmap()
-                break
-            continue
+            IPHeatmap()
 
         elif choice == 10:
-            while 1:
-                IP = prompt("IPADDRESS (Eg:192.168.1.1) >> ")
-                break
-            torrent(IP)
-            continue
+            IP = safe_prompt("IPADDRESS (Eg:192.168.1.1) >> ").strip()
+            if IP:
+                torrent(IP)
 
         elif choice == 11:
-            while 1:
-                print("\n1.Facebook \n2.Twitter \n3.Instagram\n")
-                username = input("Username >> ")
-                choice = input("choice >> ")
-                break
-            user(choice,username)
-            continue
+            print("\n1.Facebook \n2.Twitter \n3.Instagram\n")
+            username = safe_prompt("Username >> ").strip()
+            sub_choice = safe_prompt("choice >> ").strip()
+            if username and sub_choice:
+                user(sub_choice, username)
 
         elif choice == 12:
-            while 1:
-                IP = prompt("IPADDRESS (Eg:192.168.1.1) >> ")
-                break
-            ip2Proxy(IP)
-            continue
+            IP = safe_prompt("IPADDRESS (Eg:192.168.1.1) >> ").strip()
+            if IP:
+                ip2Proxy(IP)
 
         elif choice == 13:
-            while 1:
-                web = prompt("DOMAIN (Eg:intercom.io) >> ")
-                break
-            maildb(web)
-            continue
+            web = safe_prompt("DOMAIN (Eg:intercom.io) >> ").strip()
+            if web:
+                maildb(web)
 
         elif choice == 99:
-            while 1:
-                break
             update()
-            continue
 
         elif choice == 0:
-            exit('\nBye, See ya again..')
-
-        else:
-            pass
+            print("\nBye, See ya again..")
+            return
 
 
-# Handling ctrl+c
-try:
-    repl()
-except KeyboardInterrupt:
-    quit('\nBye, See ya again..')
+def run():
+    try:
+        repl()
+    except (KeyboardInterrupt, EOFError):
+        print("\nBye, See ya again..")
+
+
+if __name__ == "__main__":
+    run()

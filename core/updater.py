@@ -1,47 +1,41 @@
-import os
 import re
+import subprocess
 import sys
 from requests import get
 
-if sys.version_info[0] > 2:
-    from .update_log import changes
-    from .colors import run, que, good, bad, info, end, green
+from .update_log import changes
+from .colors import run, que, good, bad, info, end, green
 
-else:
-    from update_log import changes
-    from colors import run, que, good, bad, info, end, green
 
 def update():
     print('\n%s Checking for updates..' % run)
-    latestCommit = get('https://raw.githubusercontent.com/bhavsec/reconspider/master/core/update_log.py').text
+    try:
+        latestCommit = get(
+            'https://raw.githubusercontent.com/bhavsec/reconspider/master/core/update_log.py',
+            timeout=15,
+        ).text
+    except Exception as e:
+        print('\n%s Failed to check for updates: %s' % (bad, e))
+        return
 
-    if changes not in latestCommit:  # just a hack to see if a new version is available
-        changelog = re.search(r"changes = '''(.*?)'''", latestCommit)
-        changelog = changelog.group(1).split(';')  # splitting the changes to form a list
+    if changes not in latestCommit:
+        match = re.search(r"changes = '''(.*?)'''", latestCommit)
+        changelog = match.group(1).split(';') if match else ['Upstream updates available']
         print('\n%s A new version of ReconSpider is available.' % good)
         print('\n%s Changes:' % info)
-        for change in changelog:  # print changes
+        for change in changelog:
             print('%s>%s %s' % (green, end, change))
 
-        currentPath = os.getcwd().split('/')  # if you know it, you know it
-        folder = currentPath[-1]  # current directory name
-        path = '/'.join(currentPath)  # current directory path
-
-        if sys.version_info[0] > 2:
-            choice = input('\n%s Would you like to update? [Y/n] ' % que).lower()
-
-        else:
-            choice = raw_input('\n%s Would you like to update? [Y/n] ' % que).lower()
-
-
+        choice = input('\n%s Would you like to update? [Y/n] ' % que).strip().lower()
         if choice == 'y':
             print('\n%s Updating ReconSpider..' % run)
-            os.system('git clone --quiet https://github.com/bhavsec/reconspider %s' % (folder))
-            os.system('cp -r %s/%s/* %s && rm -r %s/%s/ 2>/dev/null' % (path, folder, path, path, folder))
-            print('\n%s Update successful!' % good)
-            sys.exit()
+            res = subprocess.run(['git', 'pull', '--ff-only'], check=False)
+            if res.returncode == 0:
+                print('\n%s Update successful!' % good)
+                sys.exit(0)
+            else:
+                print('\n%s Update failed. Please run `git pull` manually.' % bad)
         else:
             print('\n%s Update Canceled!' % bad)
-
     else:
         print('\n%s ReconSpider is up to date!' % good)
